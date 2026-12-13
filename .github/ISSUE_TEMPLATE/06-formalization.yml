@@ -27,8 +27,9 @@ body:
     id: acceptance
     attributes:
       label: "Acceptance criteria"
-      description: "State the complete issue-specific acceptance criteria as GitHub Markdown checkboxes. Preserve the original scope; assess each criterion against the actual delivered work."
+      description: "Keep the mandatory repository-preservation checkbox and state the complete issue-specific acceptance criteria as GitHub Markdown checkboxes. Preserve the original scope; assess each criterion against the actual delivered work."
       value: |
+        - [ ] Commit the substantive mathematical outcome to the appropriate maintained source files in this repository, and ensure the commit reaches the default branch before completed closure. Recover and integrate all mathematically useful content from the full issue body and discussion, with relevant proofs, counterexamples, precise hypotheses, citations, reproducible computations, informative unsuccessful approaches, reusable methods, and provenance. Issue bodies, comments, links to discussions, checklists, and administrative-only commits do not satisfy this requirement.
         - [ ] The complete source statement is faithfully formalized in its stated generality.
         - [ ] The declarations compile and required proofs contain no unresolved proof obligations.
         - [ ] The formalization and necessary consumer changes are published.
