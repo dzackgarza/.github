@@ -107,6 +107,13 @@ jobs:
                 return !Array.isArray(data) && data.type === "file" && data.size > 0;
               });
             }
+            function artifactKind(r, files) {
+              const live = files.filter(f => f.status !== "removed");
+              if (r === "research" && live.some(f => f.filename.startsWith("writing/"))) return "proof-source";
+              if (r === "lean-categories" && live.some(f => f.filename.endsWith(".lean"))) return "proof-source";
+              if (r === "research" && live.some(f => f.filename.startsWith("computations/reports/"))) return "computation-source";
+              return "artifact";
+            }
             async function evidence(raw, children) {
               const p = permalink(raw);
               if (!p) return null;
@@ -122,13 +129,13 @@ jobs:
                 if (p.type === "pull") {
                   const {data: pr} = await github.rest.pulls.get({owner, repo: p.repo, pull_number: p.number});
                   if (!pr.merged || pr.base.ref !== await defaultBranch(p.repo) || !await published(p.repo, pr.merge_commit_sha)) return null;
-                  return pr.changed_files > 0 ? "artifact" : null;
+                  return pr.changed_files > 0 ? artifactKind(p.repo, await changedFiles(p.repo, pr.merge_commit_sha)) : null;
                 }
                 if (!await published(p.repo, p.sha)) return null;
                 const files = await changedFiles(p.repo, p.sha);
-                if (p.type === "commit") return files.some(f => f.changes > 0 || f.status === "added" || f.status === "removed" || f.status === "renamed") ? "artifact" : null;
+                if (p.type === "commit") return files.some(f => f.changes > 0 || f.status === "added" || f.status === "removed" || f.status === "renamed") ? artifactKind(p.repo, files) : null;
                 if (!files.some(f => f.filename === p.path && f.status !== "removed")) return null;
-                return await presentFile(p.repo, p.sha, p.path) && await presentFile(p.repo, await defaultBranch(p.repo), p.path) ? "artifact" : null;
+                return await presentFile(p.repo, p.sha, p.path) && await presentFile(p.repo, await defaultBranch(p.repo), p.path) ? artifactKind(p.repo, files.filter(f => f.filename === p.path)) : null;
               } catch (err) {
                 if ([404, 422].includes(err.status)) return null;
                 throw err;
@@ -152,18 +159,25 @@ jobs:
               if (list.error) errors.push(list.error);
               const children = await github.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues", {owner, repo, issue_number: issue.number, per_page: 100});
               if (children.some(c => c.state !== "closed" || c.state_reason !== "completed")) errors.push("At least one native sub-issue is not completed.");
+              const labels = (issue.labels || []).map(l => typeof l === "string" ? l : l.name);
+              const mathResearch = repo === "research" && !labels.includes("goal:infrastructure") && !labels.includes("work:engineering") && (labels.includes("research") || labels.some(l => /^work:(theory|certificate|exploration|reconcile)$/.test(l)));
               let durable = false;
+              let proofSource = false;
+              let computationSource = false;
               for (const [i, t] of (list.tasks || []).entries()) {
                 if (!t.checked || t.struck || !t.text) { errors.push("Acceptance item " + (i+1) + " is unchecked, empty, or struck through."); continue; }
                 let verified = false;
                 for (const url of t.urls) {
                   const kind = await evidence(url, children);
                   if (kind) verified = true;
-                  if (kind === "artifact" || kind === "child") durable = true;
+                  if (["artifact", "child", "proof-source", "computation-source"].includes(kind)) durable = true;
+                  if (kind === "proof-source") proofSource = true;
+                  if (kind === "computation-source") computationSource = true;
                 }
                 if (!verified) errors.push("Acceptance item " + (i+1) + " has no verifiable published evidence.");
               }
               if (!durable) errors.push("No durable delivery commit/file, merged default-branch PR, or completed native sub-issue is evidenced.");
+              if (mathResearch && children.length === 0 && !proofSource && !(labels.includes("work:certificate") && computationSource)) errors.push("Mathematical research requires published owning mathematical source (research/writing or a Lean proof in lean-categories; for a certificate work unit, research/computations/reports is also permitted). A generic commit is insufficient.");
               return errors;
             }
             async function validate(n, explicit) {

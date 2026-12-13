@@ -24,4 +24,4 @@ jobs:
     uses: dzackgarza/.github/.github/workflows/_issue-completion.yml@main
     with:
       issue: ${{ github.event.issue.number || inputs.issue || 0 }}
-      enforce_since: '2026-12-13T00:00:00Z'
+      enforce_since: '2026-12-13T08:30:11Z'
