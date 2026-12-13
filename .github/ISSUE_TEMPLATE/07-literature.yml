@@ -1,5 +1,5 @@
 name: "Literature investigation"
-description: "State the precise research question and what would constitute an answer."
+description: "State the precise literature question and the mathematical purpose of the investigation."
 labels: ["research"]
 body:
   - type: textarea
@@ -20,18 +20,18 @@ body:
     id: scope
     attributes:
       label: "Scope and constraints"
-      description: "Specify the search domain, prior-art comparisons, and canonical research destination."
+      description: "Specify the search domain, prior-art comparisons, and the existing research sources that should benefit."
     validations:
       required: true
   - type: textarea
     id: acceptance
     attributes:
       label: "Acceptance criteria"
-      description: "State the complete issue-specific acceptance criteria as GitHub Markdown checkboxes. Preserve the original scope; assess each criterion against the actual delivered work."
+      description: "Specify the substantive issue-specific outcomes as GitHub Markdown checkboxes. A literature investigation may establish a theorem, refute a proposed route, locate exact prior art, clarify an obstruction, develop a reusable method, or supply material for formalization. The deliverable must preserve the actual mathematical findings and their justification in their appropriate durable owners. Preserve any stronger original obligation."
       value: |
-        - [ ] The full research question is answered with primary-source evidence and exact hypotheses.
-        - [ ] The findings distinguish established results, counterexamples, and genuinely unresolved questions.
-        - [ ] The findings and verified citations are integrated into the authoritative research source.
+        - [ ] The specific literature question is investigated at its stated scope; applicable results, hypotheses, proofs, counterexamples, and limits are established from primary sources.
+        - [ ] The resulting mathematical knowledge is integrated into the relevant research source with precise references and justification, including useful unsuccessful routes where they materially inform future work.
+        - [ ] Any identified formalization or computational work is specified with exact statements, source provenance, and dependencies at its actual owner; required mathematical obligations remain owned.
     validations:
       required: true
   - type: textarea
