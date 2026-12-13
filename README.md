@@ -1,6 +1,10 @@
 # Default issue forms and closure review
 
-Use the appropriate inherited GitHub issue form: bug, feature, refactoring, proof, computational mathematics, formalization, literature, documentation, audit, or grouping. The forms record the original objective, context, scope, and acceptance criteria as GitHub tasklists. Add all issue-specific requirements. Native sub-issues and dependencies remain the source of hierarchy and blocker state.
+Use the appropriate inherited GitHub issue form: bug, feature, refactoring, proof, computational mathematics, formalization, literature, mathematical research investigation, documentation, audit, or grouping. The forms record the original objective, context, scope, and acceptance criteria as GitHub tasklists. Add all issue-specific requirements. Native sub-issues and dependencies remain the source of hierarchy and blocker state.
+
+## Research acceptance
+
+Use the [mathematical research investigation form](.github/ISSUE_TEMPLATE/11-research-investigation.yml) for exploratory questions and the existing specialized forms for explicitly required proofs, computations, or formalizations. Set concrete, issue-specific acceptance criteria against the actual research objective, not a fixed artifact type or count. A legitimate completed investigation may yield a theorem or counterexample, a substantive monograph contribution, a complete mathematical account of the issue's research history (including productive and unsuccessful approaches), a justified reproducible generalizable workflow, a precise transfer of mathematical work to its formalization owner, or any appropriate combination. Integrate the substantive findings at their existing durable owners with enough mathematical justification and provenance to use them. Distinguish a completed investigation from a completed proof: do not weaken a specific theorem, construction, coverage, or implementation requirement into a report about trying it. A transfer is substantive when the actual mathematical result, question, hypotheses, dependencies, and source context are carried into the receiving work; it is not a claim that an outstanding proof has been completed.
 
 ## Elementary closure checks
 
