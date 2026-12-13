@@ -1,5 +1,5 @@
-name: Investigate missing durable work
-description: Reopen completed issues for substantive investigation when no published result is located.
+name: Reopen clearly invalid completed issues
+description: Reopen completed issues with missing or incomplete acceptance checklists or absent commit history.
 inputs:
   issue:
     description: Issue number, or zero for reconciliation
@@ -25,117 +25,96 @@ runs:
           const cutoff = Date.parse(process.env.ENFORCE_SINCE);
           const requested = Number(process.env.ISSUE_NUMBER || 0);
           if (!Number.isFinite(cutoff) || !Number.isSafeInteger(requested) || requested < 0) throw new Error("Invalid issue selection");
-          const cache = new Map();
-          function memo(key, load) {
-            if (!cache.has(key)) cache.set(key, load());
-            return cache.get(key);
-          }
-          const getIssue = async n => (await github.rest.issues.get({owner, repo, issue_number:n})).data;
-          const timeline = async n => github.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline", {owner, repo, issue_number:n, per_page:100});
-          const branch = r => memo("branch:"+r, async () => (await github.rest.repos.get({owner, repo:r})).data.default_branch);
-          async function onDefault(r, sha) {
-            return memo("published:"+r+":"+sha, async () => {
-              const {data} = await github.rest.repos.compareCommitsWithBasehead({owner,repo:r,basehead:sha+"..."+await branch(r),per_page:1});
-              return data.merge_base_commit?.sha === sha && ["ahead","identical"].includes(data.status);
-            });
-          }
-          function githubRef(raw) {
-            let u;
-            try { u = new URL(raw); } catch { return null; }
-            if (u.protocol !== "https:" || !["github.com","api.github.com"].includes(u.hostname)) return null;
-            let p;
-            try { p = u.pathname.split("/").filter(Boolean).map(decodeURIComponent); } catch { return null; }
-            if (u.hostname === "api.github.com" && p[0] === "repos") p = p.slice(1);
-            if (p[0]?.toLowerCase() !== owner.toLowerCase() || !/^[\w.-]+$/.test(p[1]||"")) return null;
-            if (["commit","commits"].includes(p[2]) && /^[0-9a-f]{7,40}$/i.test(p[3]||"")) return {repo:p[1],kind:"commit",ref:p[3]};
-            if (["pull","pulls"].includes(p[2]) && /^\d+$/.test(p[3]||"")) return {repo:p[1],kind:"pr",ref:Number(p[3])};
-            if (p[2] === "blob" && p.length >= 5) return {repo:p[1],kind:"file",ref:p[3],path:p.slice(4).join("/")};
-            return null;
-          }
-          async function changes(r, ref, since, until, path) {
-            const {data:c} = await github.rest.repos.getCommit({owner,repo:r,ref});
-            const when = Date.parse(c.commit.committer.date);
-            if (when < since || when > until || !await onDefault(r,c.sha)) return false;
-            return (c.files||[]).some(f => (!path || f.filename === path) &&
-              (f.changes > 0 || ["added","removed","renamed"].includes(f.status)));
-          }
-          async function candidate(p, since, until) {
-            if (p.kind === "commit") return changes(p.repo,p.ref,since,until);
-            if (p.kind === "pr") {
-              const {data:pr} = await github.rest.pulls.get({owner,repo:p.repo,pull_number:p.ref});
-              return !!(pr.merged && Date.parse(pr.merged_at)>=since && Date.parse(pr.merged_at)<=until && pr.changed_files>0 &&
-                await onDefault(p.repo,pr.merge_commit_sha));
-            }
-            if (/^[0-9a-f]{7,40}$/i.test(p.ref) && await changes(p.repo,p.ref,since,until,p.path)) return true;
-            // Existing file references may identify the owning source even when a worker
-            // did not mention the delivery commit. Inspect its history, not the link alone.
-            const {data:files} = await github.rest.repos.listCommits({owner,repo:p.repo,sha:await branch(p.repo),path:p.path,
-              since:new Date(since).toISOString(),until:new Date(until).toISOString(),per_page:1});
-            return files.length>0;
-          }
-          async function inspect(issue) {
-            const children = await github.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/sub_issues",
-              {owner,repo,issue_number:issue.number,per_page:100});
-            // Grouping issues organize deliverables rather than owning a separate artifact.
-            if (children.length) return "group";
-            const events = await timeline(issue.number);
-            const since = Date.parse(issue.created_at);
-            const until = Date.parse(issue.closed_at);
-            const refs = [];
-            for (const event of events) {
-              if (event.commit_id && event.commit_url) refs.push(githubRef(event.commit_url));
-              if (event.source?.issue?.pull_request) refs.push(githubRef(event.source.issue.html_url?.replace("/issues/","/pull/")));
-            }
-            // A native issue may have been delivered by a merged PR without a closing keyword.
-            const texts = [issue.body||"",...events.filter(e=>e.event==="commented" && e.user?.type!=="Bot").map(e=>e.body||"")];
-            for (const body of texts) {
-              for (const m of body.matchAll(/https:\/\/github\.com\/[^\s<>()\]\x60"']+/g)) refs.push(githubRef(m[0].replace(/[.,;:]+$/,"")));
-            }
-            let inaccessible = false;
-            const unique = new Map(refs.filter(Boolean).map(p=>[JSON.stringify(p),p]));
-            for (const p of unique.values()) {
-              try {
-                if (await candidate(p,since,until)) return "located";
-              } catch (err) {
-                if (err.status===404 || err.status===403) {
-                  // A repository outside the token's visibility is not evidence of absence.
-                  if (p.repo.toLowerCase()!==repo.toLowerCase()) {
-                    try { await branch(p.repo); } catch (e) {
-                      if ([403,404].includes(e.status)) inaccessible=true;
-                      else throw e;
-                    }
-                  }
-                } else if (err.status!==422) throw err;
+          const headers = {accept:"application/vnd.github.full+json"};
+          const getIssue = async n => (await github.rest.issues.get({owner,repo,issue_number:n,headers})).data;
+          const timeline = async n => github.paginate("GET /repos/{owner}/{repo}/issues/{issue_number}/timeline",
+            {owner,repo,issue_number:n,per_page:100,headers});
+          
+          function acceptanceProblems(issue) {
+            if (issue.body && typeof issue.body_html !== "string") throw new Error("GitHub did not return rendered issue Markdown");
+            const html = issue.body_html || "";
+            const name = s => s.replace(/<[^>]*>/g,"").replace(/&nbsp;/g," ").trim().toLowerCase().replace(/^[\d.]+\s+/,"").replace(/[.:]+$/,"");
+            const isAcceptance = s => /^(?:acceptance(?:[ /&-]+closure)?(?: criteria| checklist| requirements)?|closure(?: criteria| checklist| requirements)?|completion criteria|completion checklist|definition of done|done criteria|done when|exit criteria|success criteria)$/.test(s);
+            const headings = [...html.matchAll(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>|<p\b[^>]*>\s*<strong>([^<]+)<\/strong>[^<]*<\/p>/gi)]
+              .map(m=>({level:m[1]?Number(m[1]):6,name:name(m[2]||m[3]),start:m.index,end:m.index+m[0].length}));
+            const tasks = [];
+            for (const heading of headings.filter(h=>isAcceptance(h.name))) {
+              const next = headings.find(h=>h.start>heading.start && h.level<=heading.level);
+              const section = html.slice(heading.end,next?next.start:html.length);
+              for (const input of section.matchAll(/<input\b[^>]*\btype="checkbox"[^>]*>/gi)) {
+                tasks.push(/\schecked(?:="[^"]*")?(?=\s|\/?>)/i.test(input[0]));
               }
             }
-            return inaccessible ? "unknown" : "not-located";
+            if (!tasks.length) return ["The issue has no acceptance or closure checklist."];
+            if (tasks.some(checked=>!checked)) return ["The acceptance or closure checklist contains unchecked items."];
+            return [];
           }
-          const reopening = "**Reopened: the claimed completion has no located durable deliverable.**\n\n"+
-            "Closing an issue records an administrative state; it does not preserve the research, proof, computation, implementation, or other result the issue required. The closure review could not locate a corresponding published result in the repository evidence available to it. This does not establish that no such work exists, or that any particular argument is correct or incorrect.\n\n"+
-            "Read the original objective, all original acceptance requirements, the full investigation and relevant source history. Determine what the work actually established, what remains unresolved, and where each result belongs in the existing authoritative source. Inspect the source itself: if the full required result is already durably integrated, identify it and check it against the original task. Otherwise complete the missing work and integrate the actual result, including its mathematical justification, reproducible computations or behavioral evidence as appropriate, into its proper existing owners. Reconcile affected statements and consumers. Do not substitute a new note, status record, issue comment, unrelated commit, or evidence-shaped artifact for the result. The issue remains open until the original work is genuinely delivered.";
-          async function inspectClosure(n, explicit) {
-            const issue = await getIssue(n);
+          
+          function historyReference(raw) {
+            let u;
+            try { u = new URL(raw); } catch { return null; }
+            if (u.protocol!=="https:" || !["github.com","api.github.com"].includes(u.hostname)) return null;
+            let p;
+            try { p=u.pathname.split("/").filter(Boolean).map(decodeURIComponent); } catch { return null; }
+            if (u.hostname==="api.github.com" && p[0]==="repos") p=p.slice(1);
+            if (p[0]?.toLowerCase()!==owner.toLowerCase() || !/^[\w.-]+$/.test(p[1]||"")) return null;
+            if (["commit","commits","blob"].includes(p[2]) && /^[0-9a-f]{7,40}$/i.test(p[3]||""))
+              return {repo:p[1],kind:"commit",ref:p[3]};
+            if (["pull","pulls"].includes(p[2]) && /^\d+$/.test(p[3]||""))
+              return {repo:p[1],kind:"pr",ref:Number(p[3])};
+            return null;
+          }
+          async function commitHistory(issue) {
+            const events=await timeline(issue.number);
+            if (events.some(e=>e.commit_id)) return "present";
+            const refs=[];
+            for (const event of events) {
+              if (event.source?.issue?.pull_request) refs.push(historyReference(event.source.issue.pull_request.html_url || event.source.issue.html_url?.replace("/issues/","/pull/")));
+            }
+            const texts=[issue,...events.filter(e=>e.event==="commented" && e.user?.type!=="Bot")];
+            for (const entry of texts) {
+              for (const text of [entry.body||"",entry.body_html||""]) {
+                for (const m of text.matchAll(/https:\/\/github\.com\/[^\s<>()\]\x60"']+/g)) refs.push(historyReference(m[0].replace(/[.,;:]+$/,"")));
+              }
+            }
+            let unknown=false;
+            for (const p of new Map(refs.filter(Boolean).map(p=>[JSON.stringify(p),p])).values()) {
+              try {
+                if (p.kind==="commit") {
+                  await github.rest.repos.getCommit({owner,repo:p.repo,ref:p.ref});
+                  return "present";
+                }
+                const {data:pr}=await github.rest.pulls.get({owner,repo:p.repo,pull_number:p.ref});
+                if (pr.commits>0 || (pr.merged && pr.merge_commit_sha)) return "present";
+              } catch (err) {
+                if (err.status===403 || (err.status===404 && p.repo.toLowerCase()!==repo.toLowerCase())) unknown=true;
+                else if (![404,422].includes(err.status)) throw err;
+              }
+            }
+            return unknown?"unknown":"absent";
+          }
+          async function inspectClosure(n,explicit) {
+            const issue=await getIssue(n);
             if (issue.pull_request || issue.state!=="closed" || issue.state_reason!=="completed") return;
             if (!explicit && Date.parse(issue.closed_at)<cutoff) return;
-            const result = await inspect(issue);
-            if (result!=="not-located") {
-              if(result==="unknown") core.warning("#"+n+": source visibility prevents an absence finding.");
-              else core.info("#"+n+": no automatic absence finding; no judgment of completion.");
-              return;
-            }
-            const current = await getIssue(n);
-            if (current.state!=="closed" || current.state_reason!=="completed" || current.body!==issue.body || current.closed_at!==issue.closed_at) {
-              core.warning("#"+n+": changed during inspection; no stale mutation.");
-              return;
-            }
+            const problems=acceptanceProblems(issue);
+            const history=await commitHistory(issue);
+            if (history==="absent") problems.push("No associated commit history could be located.");
+            if (!problems.length) return;
+            const current=await getIssue(n);
+            if (current.state!=="closed" || current.state_reason!=="completed" || current.body!==issue.body || current.closed_at!==issue.closed_at) return;
             await github.rest.issues.update({owner,repo,issue_number:n,state:"open",state_reason:"reopened"});
-            await github.rest.issues.createComment({owner,repo,issue_number:n,body:reopening});
-            core.warning("#"+n+": reopened for investigation of missing durable work.");
+            const comment="**Reopened: an elementary requirement for completion is missing.**\n\n"+
+              problems.map(p=>"- "+p).join("\n")+
+              "\n\nRead the original objective and full acceptance requirements. Determine the actual work required and its present state from the investigation and authoritative source. Restore any missing acceptance criteria without narrowing the task, and do not mark criteria complete before their work is genuinely done. "+
+              (history==="absent"?"Investigate where the actual results belong in durable repository source and history. Complete any remaining research, proof, computation, implementation, or other deliverable and integrate it with its existing owners. A comment, status note, unrelated commit, or artificial artifact is not the result. ":"")+
+              "These are rejection conditions only. Checkboxes and the existence of commit history do not establish correctness, completeness, or that the original objective has been satisfied.";
+            await github.rest.issues.createComment({owner,repo,issue_number:n,body:comment});
+            core.warning("#"+n+": reopened.");
           }
-          if (requested) {
-            await inspectClosure(requested,true);
-          } else {
-            const since = new Date(context.eventName==="schedule" ? Math.max(cutoff,Date.now()-7*86400000) : cutoff).toISOString();
+          if (requested) await inspectClosure(requested,true);
+          else {
+            const since=new Date(context.eventName==="schedule"?Math.max(cutoff,Date.now()-7*86400000):cutoff).toISOString();
             for await (const page of github.paginate.iterator(github.rest.issues.listForRepo,{owner,repo,state:"closed",since,per_page:100})) {
               for (const issue of page.data) {
                 if (!issue.pull_request && issue.state_reason==="completed" && Date.parse(issue.closed_at)>=cutoff) await inspectClosure(issue.number,false);
