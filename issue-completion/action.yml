@@ -98,7 +98,12 @@ runs:
             if (issue.pull_request || issue.state!=="closed" || issue.state_reason!=="completed") return;
             if (!explicit && Date.parse(issue.closed_at)<cutoff) return;
             const problems=acceptanceProblems(issue);
-            const history=await commitHistory(issue);
+            let history="unknown";
+            try { history=await commitHistory(issue); }
+            catch (err) {
+              if (!problems.length) throw err;
+              core.warning("Commit history lookup unavailable; the acceptance-checklist defect is independent.");
+            }
             if (history==="absent") problems.push("No associated commit history could be located.");
             if (!problems.length) return;
             const current=await getIssue(n);
