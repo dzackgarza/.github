@@ -28,10 +28,11 @@ body:
     attributes:
       label: "Acceptance criteria"
       description: |
-        Replace the examples with concrete, issue-specific outcomes; use GitHub Markdown checkboxes. No prescribed artifact count or format.
+        Keep the mandatory repository-preservation checkbox and replace the other examples with concrete, issue-specific outcomes; use GitHub Markdown checkboxes. No prescribed artifact count or format.
         Legitimate outcomes include a theorem or counterexample, an integrated monograph contribution, a complete mathematical writeup reconstructing the substantive issue history, a reasoned account of attempted approaches and exact obstructions, a verified generalizable research workflow, or a fully specified transfer to formalization with the mathematical inputs preserved.
         These are alternatives or combinations as appropriate to the actual objective, not mandatory deliverable categories. An unresolved required theorem is not discharged by a report about the attempt. Preserve all proved facts, negative results, exact residual obligations, and provenance; do not create a redundant artifact merely to close an issue.
       value: |
+        - [ ] Commit the substantive mathematical outcome to the appropriate maintained source files in this repository, and ensure the commit reaches the default branch before completed closure. Recover and integrate all mathematically useful content from the full issue body and discussion, with relevant proofs, counterexamples, precise hypotheses, citations, reproducible computations, informative unsuccessful approaches, reusable methods, and provenance. Issue bodies, comments, links to discussions, checklists, and administrative-only commits do not satisfy this requirement. For an authorized transfer to formalization, preserve the actual mathematical content and provenance in this repository and identify the receiving task without treating an outstanding theorem as proved.
         - [ ] [Specify the concrete mathematical questions or research objectives to be investigated.]
         - [ ] [Specify the durable mathematical contribution(s) and their appropriate existing source owners, including the arguments, failed routes, computations, citations, or reusable methods needed to understand and use the findings.]
         - [ ] [Where applicable, preserve and precisely transfer remaining formalization or other downstream mathematical obligations without treating an unresolved obligation as solved.]
