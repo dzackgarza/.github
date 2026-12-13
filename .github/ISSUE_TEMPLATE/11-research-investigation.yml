@@ -1,0 +1,44 @@
+name: "Mathematical research investigation"
+description: "Investigate a mathematical question, mechanism, method, or research direction."
+labels: ["research"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objective"
+      description: "State the exact question, motivation, and intended mathematical contribution. Distinguish investigating a conjecture from a task explicitly requiring its proof."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context and evidence"
+      description: "Name the relevant mathematical objects, existing research source, prior results, hypotheses, attempted approaches, and primary references. Link earlier discussions and issues rather than discarding their history."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope and constraints"
+      description: "State the precise questions, examples, generality, known constraints, and required dependencies. Preserve original obligations, including those settled negatively. Identify where resulting mathematics belongs."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: |
+        Replace the examples with concrete, issue-specific outcomes; use GitHub Markdown checkboxes. No prescribed artifact count or format.
+        Legitimate outcomes include a theorem or counterexample, an integrated monograph contribution, a complete mathematical writeup reconstructing the substantive issue history, a reasoned account of attempted approaches and exact obstructions, a verified generalizable research workflow, or a fully specified transfer to formalization with the mathematical inputs preserved.
+        These are alternatives or combinations as appropriate to the actual objective, not mandatory deliverable categories. An unresolved required theorem is not discharged by a report about the attempt. Preserve all proved facts, negative results, exact residual obligations, and provenance; do not create a redundant artifact merely to close an issue.
+      value: |
+        - [ ] [Specify the concrete mathematical questions or research objectives to be investigated.]
+        - [ ] [Specify the durable mathematical contribution(s) and their appropriate existing source owners, including the arguments, failed routes, computations, citations, or reusable methods needed to understand and use the findings.]
+        - [ ] [Where applicable, preserve and precisely transfer remaining formalization or other downstream mathematical obligations without treating an unresolved obligation as solved.]
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "Dependencies and references"
+      description: "Link prerequisite issues, mathematical source statements, formal declarations, and primary references. Use native issue relationships for blockers and separate work units."
