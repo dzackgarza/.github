@@ -1,6 +1,6 @@
 {
-  "name": "Issue completion",
-  "description": "Reopen completed issues with unsatisfied acceptance criteria or missing durable delivery evidence.",
+  "name": "Issue completion review",
+  "description": "Investigate completed closures whose durable result cannot be located.",
   "categories": [
     "Automation"
   ]
