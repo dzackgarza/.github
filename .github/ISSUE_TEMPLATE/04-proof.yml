@@ -1,0 +1,41 @@
+name: "Mathematical proof"
+description: "State the exact theorem or question, including every quantifier, hypothesis, and object."
+labels: ["research"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objective"
+      description: "State the exact theorem or question, including every quantifier, hypothesis, and object."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context and evidence"
+      description: "Existing results, precise source statements, prior attempts, and references; distinguish proved from conjectural claims."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope and constraints"
+      description: "Identify the canonical manuscript or formal owner, exact domain, prerequisites, and affected mathematical consumers."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "Use GitHub Markdown checkboxes. Add any issue-specific acceptance criteria now. On completion, append a link to the published evidence to EACH checked item (immutable GitHub file/commit, merged PR, successful Actions run, or completed native sub-issue as appropriate). Checking a box without evidence does not pass."
+      value: |
+        - [ ] The entire mathematical statement is proved or disproved under its original hypotheses.
+        - [ ] The complete argument and checked source citations are integrated into the authoritative mathematical source.
+        - [ ] Every affected mathematical statement or consumer is reconciled with that result.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "Dependencies and references"
+      description: "Link prerequisite issues and canonical source. Use native blocked-by and sub-issue relationships where applicable."

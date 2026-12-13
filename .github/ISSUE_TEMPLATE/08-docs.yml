@@ -1,0 +1,41 @@
+name: "Documentation"
+description: "Specify what is incorrect or missing and the intended reader/workflow."
+labels: ["documentation"]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objective"
+      description: "Specify what is incorrect or missing and the intended reader/workflow."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context and evidence"
+      description: "Current source, authoritative references, concrete examples of the problem."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope and constraints"
+      description: "Identify the owning page, all affected uses, and any rendering or source checks required by the repository."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "Use GitHub Markdown checkboxes. Add any issue-specific acceptance criteria now. On completion, append a link to the published evidence to EACH checked item (immutable GitHub file/commit, merged PR, successful Actions run, or completed native sub-issue as appropriate). Checking a box without evidence does not pass."
+      value: |
+        - [ ] The owning documentation is correct and complete for its intended audience.
+        - [ ] All affected references or consumers are reconciled.
+        - [ ] The actual documentation changes and applicable verification are published.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "Dependencies and references"
+      description: "Link prerequisite issues and canonical source. Use native blocked-by and sub-issue relationships where applicable."

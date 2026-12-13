@@ -1,0 +1,39 @@
+name: "Milestone or grouping"
+description: "Define the aggregate outcome of this group."
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: "Objective"
+      description: "Define the aggregate outcome of this group."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Context and evidence"
+      description: "Describe the constituent native GitHub sub-issues and dependencies."
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: "Scope and constraints"
+      description: "State the complete aggregate scope; do not hide unfinished requirements by reclassification."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "Use GitHub Markdown checkboxes. Add any issue-specific acceptance criteria now. On completion, append a link to the published evidence to EACH checked item (immutable GitHub file/commit, merged PR, successful Actions run, or completed native sub-issue as appropriate). Checking a box without evidence does not pass."
+      value: |
+        - [ ] Every required constituent work unit is completed.
+        - [ ] The aggregate deliverable is verified against the original objective.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: "Dependencies and references"
+      description: "Link prerequisite issues and canonical source. Use native blocked-by and sub-issue relationships where applicable."

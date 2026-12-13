@@ -1,0 +1,7 @@
+{
+  "name": "Issue completion",
+  "description": "Reopen completed issues with unsatisfied acceptance criteria or missing durable delivery evidence.",
+  "categories": [
+    "Automation"
+  ]
+}
