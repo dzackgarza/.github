@@ -1,6 +1,6 @@
 {
-  "name": "Issue completion review",
-  "description": "Investigate completed closures whose durable result cannot be located.",
+  "name": "Issue closure checks",
+  "description": "Reopen completed issues with missing or incomplete acceptance checklists or absent commit history.",
   "categories": [
     "Automation"
   ]
