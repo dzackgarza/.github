@@ -26,7 +26,7 @@ body:
     id: acceptance
     attributes:
       label: "Acceptance criteria"
-      description: "Use GitHub Markdown checkboxes. Add any issue-specific acceptance criteria now. On completion, append a link to the published evidence to EACH checked item (immutable GitHub file/commit, merged PR, successful Actions run, or completed native sub-issue as appropriate). Checking a box without evidence does not pass."
+      description: "State the complete issue-specific acceptance criteria as GitHub Markdown checkboxes. Preserve the original scope; assess each criterion against the actual delivered work."
       value: |
         - [ ] Every required constituent work unit is completed.
         - [ ] The aggregate deliverable is verified against the original objective.
